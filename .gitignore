@@ -1,0 +1,21 @@
+
+# Dependencies - frontend and backend
+node_modules/
+**/node_modules/
+
+# Environment variables - frontend and backend
+.env
+.env.*
+!.env.example
+
+# Build files
+dist/
+build/
+
+# Debug logs
+*.log
+npm-debug.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
