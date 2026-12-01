@@ -1,4 +1,4 @@
-import { MemberModel } from '../models/MemberModel.js';
+import { MemberModel } from '../models/memberModel.js';
 import { normalizePhone } from '../utils/phoneHelper.js';
 
 export const memberController = {
