@@ -1,4 +1,4 @@
-import { AttendanceModel } from '../models/AttendanceModel.js';
+import { AttendanceModel } from '../models/attendanceModel.js';
 import { FollowUpModel } from '../models/followUpModel.js';
 
 export const attendanceController = {
