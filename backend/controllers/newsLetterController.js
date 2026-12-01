@@ -1,4 +1,4 @@
-import { MemberModel } from '../models/MemberModel.js';
+import { MemberModel } from '../models/memberModel.js';
 import { NewsletterModel } from '../models/newsLetterModel.js';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
