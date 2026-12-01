@@ -6,6 +6,7 @@ const client = axios.create({ baseURL: API_BASE });
 export const api = {
   getTodayService: () => client.get('/services/today').then((r) => r.data),
   getAllServices: () => client.get('/services').then((r) => r.data),
+  createService: (payload) => client.post('/services', payload).then((r) => r.data),
   getMembers: (serviceId) => client.get('/members', { params: { serviceId } }).then((r) => r.data),
   checkInMember: (service_id, member_id) =>
     client.post('/attendance/checkin', { service_id, member_id }).then((r) => r.data),
@@ -14,5 +15,6 @@ export const api = {
   getTeamDashboard: (serviceId) => client.get(`/teams/dashboard/${serviceId}`).then((r) => r.data),
   updateFollowUp: (memberId, serviceId, status) =>
     client.patch(`/teams/followup/${memberId}/${serviceId}`, { status }).then((r) => r.data),
+  sendNewsletter: (payload) => client.post('/newsletter/send', payload).then((r) => r.data),
   getExportCsvUrl: (serviceId) => `${API_BASE}/attendance/export/${serviceId}`,
 };

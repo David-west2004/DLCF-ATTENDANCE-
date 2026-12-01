@@ -6,6 +6,7 @@ export const serviceController = {
       const service = await ServiceModel.findOrCreateToday();
       res.json(service);
     } catch (err) {
+      console.error('getTodayService error:', err);
       res.status(500).json({ error: err.message });
     }
   },
@@ -15,6 +16,21 @@ export const serviceController = {
       const services = await ServiceModel.findAllWithCounts();
       res.json(services);
     } catch (err) {
+      console.error('getAllServices error:', err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+
+  async createService(req, res) {
+    try {
+      const { title, service_date } = req.body;
+      if (!title || !title.trim()) {
+        return res.status(400).json({ error: 'Service name is required' });
+      }
+      const service = await ServiceModel.createCustomService({ title, service_date });
+      res.status(201).json(service);
+    } catch (err) {
+      console.error('createService error:', err);
       res.status(500).json({ error: err.message });
     }
   },

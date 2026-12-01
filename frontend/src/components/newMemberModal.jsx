@@ -1,30 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 
-const EMPTY_FORM = {
-  full_name: '',
-  phone: '',
-  gmail: '',
-  course: '',
-  level: '100L',
-  address: '',
-};
-
-export default function NewMemberModal({ isOpen, onClose, onSubmit }) {
-  const [formData, setFormData] = useState(EMPTY_FORM);
+export default function NewMemberModal({ isOpen, initialName, onClose, onSubmit }) {
+  const [formData, setFormData] = useState({
+    full_name: '',
+    phone: '',
+    gmail: '',
+    course: '',
+    level: '100L',
+    address: '',
+  });
 
   useEffect(() => {
-    if (isOpen) {
-      setFormData(EMPTY_FORM);
-    }
-  }, [isOpen]);
+    setFormData((prev) => ({ ...prev, full_name: initialName || '' }));
+  }, [initialName, isOpen]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     await onSubmit(formData);
-    setFormData(EMPTY_FORM);
+    setFormData({ full_name: '', phone: '', gmail: '', course: '', level: '100L', address: '' });
   };
 
   return (
@@ -32,7 +28,7 @@ export default function NewMemberModal({ isOpen, onClose, onSubmit }) {
       <div className="bg-white w-full max-w-md rounded-2xl p-5 shadow-xl">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold">New Member Registration</h2>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700">
+          <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -93,7 +89,7 @@ export default function NewMemberModal({ isOpen, onClose, onSubmit }) {
           />
           <button
             type="submit"
-            className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl mt-2"
+            className="w-full py-3 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl mt-2 transition"
           >
             Save & Mark Present
           </button>

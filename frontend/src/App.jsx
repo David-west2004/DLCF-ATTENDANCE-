@@ -13,7 +13,12 @@ export default function App() {
   const [servicesList, setServicesList] = useState([]);
   const [selectedServiceId, setSelectedServiceId] = useState(null);
   const [members, setMembers] = useState([]);
-  const [dashboard, setDashboard] = useState({ totalPresent: 0, firstTimers: [], absentees: [] });
+  const [dashboard, setDashboard] = useState({
+    totalPresent: 0,
+    firstTimers: [],
+    absentees: [],
+    frequentAbsenteeCount: 0,
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [offlineQueue, setOfflineQueue] = useState(() =>
@@ -43,16 +48,20 @@ export default function App() {
     localStorage.setItem('offline_queue', JSON.stringify(offlineQueue));
   }, [offlineQueue]);
 
+  const loadForService = async (targetService) => {
+    setService(targetService);
+    setSelectedServiceId(targetService.id);
+    localStorage.setItem('cached_service', JSON.stringify(targetService));
+
+    const membersData = await api.getMembers(targetService.id);
+    setMembers(membersData);
+    localStorage.setItem('cached_members', JSON.stringify(membersData));
+  };
+
   const loadInitialData = async () => {
     try {
       const todayService = await api.getTodayService();
-      setService(todayService);
-      setSelectedServiceId((prev) => prev || todayService.id);
-      localStorage.setItem('cached_service', JSON.stringify(todayService));
-
-      const membersData = await api.getMembers(todayService.id);
-      setMembers(membersData);
-      localStorage.setItem('cached_members', JSON.stringify(membersData));
+      await loadForService(todayService);
     } catch {
       const cachedService = JSON.parse(localStorage.getItem('cached_service') || 'null');
       const cachedMembers = JSON.parse(localStorage.getItem('cached_members') || '[]');
@@ -111,15 +120,27 @@ export default function App() {
   }, [members, searchQuery]);
 
   const handleCheckIn = async (memberId) => {
-    if (!service) return;
+    if (!service?.id) {
+      alert('No active service selected.');
+      return;
+    }
+
+    const previousMembers = members;
     const updated = members.map((m) => (m.id === memberId ? { ...m, is_present: 1 } : m));
     setMembers(updated);
     localStorage.setItem('cached_members', JSON.stringify(updated));
 
     try {
       await api.checkInMember(service.id, memberId);
-    } catch {
-      setOfflineQueue((prev) => [...new Set([...prev, memberId])]);
+    } catch (err) {
+      console.error('Check-in error:', err);
+      if (!navigator.onLine) {
+        setOfflineQueue((prev) => [...new Set([...prev, memberId])]);
+      } else {
+        alert(err.response?.data?.error || err.message || 'Check-in failed');
+        setMembers(previousMembers);
+        localStorage.setItem('cached_members', JSON.stringify(previousMembers));
+      }
     }
   };
 
@@ -129,10 +150,17 @@ export default function App() {
       await api.registerNewcomer({ ...formData, service_id: service.id });
       setNewModalState({ open: false, initialName: '' });
       setSearchQuery('');
-      loadInitialData();
+      await loadForService(service);
     } catch (err) {
       alert(err.response?.data?.error || 'Could not register member. Check connection.');
     }
+  };
+
+  const handleCreateService = async ({ title, service_date }) => {
+    const created = await api.createService({ title, service_date });
+    await loadForService(created);
+    const updatedServices = await api.getAllServices();
+    setServicesList(updatedServices);
   };
 
   const handleSwitchTab = (tab) => {
@@ -208,10 +236,12 @@ export default function App() {
             servicesList={servicesList}
             selectedServiceId={selectedServiceId}
             onSelectService={setSelectedServiceId}
+            onCreateService={handleCreateService}
             dashboard={dashboard}
             onExportCsv={() => window.open(api.getExportCsvUrl(selectedServiceId), '_blank')}
             onLockView={handleLockView}
             onCycleFollowUp={handleCycleFollowUp}
+            onSendNewsletter={api.sendNewsletter}
           />
         )}
       </main>

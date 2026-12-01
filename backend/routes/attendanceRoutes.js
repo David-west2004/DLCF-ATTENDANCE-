@@ -2,7 +2,10 @@ import { Router } from 'express';
 import { attendanceController } from '../controllers/attendanceController.js';
 
 const router = Router();
-router.post('/checkin', attendanceController.checkIn);
-router.get('/export/:serviceId', attendanceController.exportCsv);
+router.get('/service/:serviceId', attendanceController.getByService);
+router.post('/check-in', attendanceController.checkIn);
+router.post('/uncheck-in', attendanceController.uncheckIn);
+router.get('/absentees', attendanceController.getAbsentees);
+router.post('/follow-up', attendanceController.updateFollowUp);
 
 export default router;

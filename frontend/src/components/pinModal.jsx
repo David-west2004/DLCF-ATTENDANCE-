@@ -17,10 +17,10 @@ export default function PinModal({ isOpen, error, onClose, onVerify }) {
       <div className="bg-white w-full max-w-xs rounded-2xl p-5 shadow-xl">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base font-bold flex items-center gap-2">
-            <Lock className="w-4 h-4 text-emerald-700" />
+            <Lock className="w-4 h-4 text-blue-700" />
             Team Leaders Access
           </h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700">
+          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -42,7 +42,7 @@ export default function PinModal({ isOpen, error, onClose, onVerify }) {
           {error && <p className="text-xs text-rose-600 text-center">{error}</p>}
           <button
             type="submit"
-            className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl"
+            className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl transition"
           >
             Unlock Dashboard
           </button>

@@ -15,14 +15,30 @@ export const MemberModel = {
     return rows;
   },
 
+  async findMembersWithEmails() {
+    const [rows] = await pool.query(
+      `SELECT id, full_name, TRIM(gmail) AS email
+       FROM members
+       WHERE gmail IS NOT NULL AND TRIM(gmail) <> ''
+       ORDER BY full_name ASC`
+    );
+    return rows;
+  },
+
   async registerNewcomerAndCheckIn({ full_name, phone, gmail, course, level, address, service_id }) {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
 
+      const cleanPhone = phone?.trim() || null;
+      const cleanGmail = gmail?.trim() || null;
+
       const [existing] = await conn.query(
-        'SELECT id FROM members WHERE phone = ? OR (gmail IS NOT NULL AND gmail = ?)',
-        [phone, gmail]
+        `SELECT id FROM members
+         WHERE (? IS NOT NULL AND phone = ?)
+            OR (? IS NOT NULL AND gmail = ?)
+         LIMIT 1`,
+        [cleanPhone, cleanPhone, cleanGmail, cleanGmail]
       );
 
       let memberId;
@@ -32,7 +48,14 @@ export const MemberModel = {
         const [insertRes] = await conn.query(
           `INSERT INTO members (full_name, phone, gmail, course, level, address, is_first_timer)
            VALUES (?, ?, ?, ?, ?, ?, TRUE)`,
-          [full_name, phone, gmail, course, level, address]
+          [
+            full_name.trim(),
+            cleanPhone,
+            cleanGmail,
+            course?.trim() || null,
+            level?.trim() || null,
+            address?.trim() || null,
+          ]
         );
         memberId = insertRes.insertId;
 
@@ -44,7 +67,7 @@ export const MemberModel = {
 
       await conn.query(
         'INSERT IGNORE INTO attendance (service_id, member_id) VALUES (?, ?)',
-        [service_id, memberId]
+        [service_id, member_id]
       );
 
       await conn.commit();
@@ -66,10 +89,18 @@ export const MemberModel = {
         `INSERT INTO members (full_name, phone, gmail, course, level, address, is_first_timer)
          VALUES (?, ?, ?, ?, ?, ?, FALSE)
          ON DUPLICATE KEY UPDATE
+           gmail = COALESCE(NULLIF(VALUES(gmail), ''), gmail),
            course = COALESCE(NULLIF(VALUES(course), ''), course),
            level = COALESCE(NULLIF(VALUES(level), ''), level),
            address = COALESCE(NULLIF(VALUES(address), ''), address)`,
-        [m.full_name, m.phone, m.gmail, m.course, m.level, m.address]
+        [
+          m.full_name?.trim(),
+          m.phone?.trim() || null,
+          m.gmail?.trim() || null,
+          m.course?.trim() || null,
+          m.level?.trim() || null,
+          m.address?.trim() || null,
+        ]
       );
       if (result.affectedRows > 0) imported++;
       else skipped++;
