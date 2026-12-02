@@ -8,6 +8,15 @@ export const AttendanceModel = {
     );
   },
 
+  async checkIn({ service_id, member_id }) {
+    await this.markPresent(service_id, member_id);
+    return {
+      service_id,
+      member_id,
+      status: 'present',
+    };
+  },
+
   async getExportRows(serviceId) {
     const [rows] = await pool.query(
       `SELECT 
