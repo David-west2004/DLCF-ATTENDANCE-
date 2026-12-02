@@ -9,7 +9,7 @@ export const api = {
   createService: (payload) => client.post('/services', payload).then((r) => r.data),
   getMembers: (serviceId) => client.get('/members', { params: { serviceId } }).then((r) => r.data),
   checkInMember: (service_id, member_id) =>
-    client.post('/attendance/checkin', { service_id, member_id }).then((r) => r.data),
+    client.post('/attendance/check-in', { service_id, member_id }).then((r) => r.data),
   registerNewcomer: (payload) => client.post('/members/newcomer', payload).then((r) => r.data),
   verifyPin: (pin) => client.post('/teams/verify-pin', { pin }).then((r) => r.data),
   getTeamDashboard: (serviceId) => client.get(`/teams/dashboard/${serviceId}`).then((r) => r.data),

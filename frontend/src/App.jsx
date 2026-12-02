@@ -111,12 +111,19 @@ export default function App() {
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return members;
-    return members.filter(
-      (m) =>
-        m.full_name.toLowerCase().includes(q) ||
-        m.phone.includes(q) ||
-        m.course.toLowerCase().includes(q)
-    );
+    return members.filter((m) => {
+      const fullName = String(m.full_name ?? '').toLowerCase();
+      const phone = String(m.phone ?? '').toLowerCase();
+      const course = String(m.course ?? '').toLowerCase();
+      const level = String(m.level ?? '').toLowerCase();
+
+      return (
+        fullName.includes(q) ||
+        phone.includes(q) ||
+        course.includes(q) ||
+        level.includes(q)
+      );
+    });
   }, [members, searchQuery]);
 
   const handleCheckIn = async (memberId) => {
