@@ -6,6 +6,7 @@ import serviceRoutes from './routes/serviceRoutes.js';
 import memberRoutes from './routes/memberRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
 import newsletterRoutes from './routes/newsLetterRoutes.js';
+import teamRoutes from './routes/teamRoutes.js';
 
 dotenv.config();
 
@@ -31,7 +32,9 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/services', serviceRoutes);
 app.use('/api/members', memberRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/newsletter', newsletterRoutes);
 app.use('/api/newsletters', newsletterRoutes);
+app.use('/api/teams', teamRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
