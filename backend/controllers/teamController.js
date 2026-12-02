@@ -1,4 +1,4 @@
-import { TeamModel } from '../models/TeamModel.js';
+import { TeamModel } from '../models/teamModel.js';
 
 export const teamController = {
   async getDashboard(req, res) {
