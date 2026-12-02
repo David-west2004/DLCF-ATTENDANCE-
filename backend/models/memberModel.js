@@ -67,7 +67,7 @@ export const MemberModel = {
 
       await conn.query(
         'INSERT IGNORE INTO attendance (service_id, member_id) VALUES (?, ?)',
-        [service_id, member_id]
+        [service_id, memberId]
       );
 
       await conn.commit();
