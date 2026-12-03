@@ -16,6 +16,6 @@ export const api = {
   getTeamAnalytics: () => client.get('/teams/analytics').then((r) => r.data),
   updateFollowUp: (memberId, serviceId, status) =>
     client.patch(`/teams/followup/${memberId}/${serviceId}`, { status }).then((r) => r.data),
-  sendNewsletter: (payload) => client.post('/newsletter/send', payload).then((r) => r.data),
+  sendNewsletter: (formData) => client.post('/newsletter/send', formData).then((r) => r.data),
   getExportCsvUrl: (serviceId) => `${API_BASE}/attendance/export/${serviceId}`,
 };

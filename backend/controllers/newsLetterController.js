@@ -28,10 +28,38 @@ function buildHtmlBody(memberName, rawBody) {
   `;
 }
 
-async function sendSingleBrevoEmail({ toEmail, toName, subject, htmlContent, textContent }) {
+async function sendSingleBrevoEmail({
+  toEmail,
+  toName,
+  subject,
+  htmlContent,
+  textContent,
+  attachments = [],
+}) {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL;
   const senderName = process.env.BREVO_SENDER_NAME || 'Fellowship Secretariat';
+
+  const payload = {
+    sender: {
+      name: senderName,
+      email: senderEmail,
+    },
+    // Strictly one recipient per call — no CC or BCC
+    to: [
+      {
+        email: toEmail,
+        name: toName || toEmail,
+      },
+    ],
+    subject,
+    htmlContent,
+    textContent,
+  };
+
+  if (attachments.length > 0) {
+    payload.attachment = attachments;
+  }
 
   const response = await fetch(BREVO_API_URL, {
     method: 'POST',
@@ -40,22 +68,7 @@ async function sendSingleBrevoEmail({ toEmail, toName, subject, htmlContent, tex
       'api-key': apiKey,
       'content-type': 'application/json',
     },
-    body: JSON.stringify({
-      sender: {
-        name: senderName,
-        email: senderEmail,
-      },
-      // Strictly one recipient per call — no CC or BCC
-      to: [
-        {
-          email: toEmail,
-          name: toName || toEmail,
-        },
-      ],
-      subject,
-      htmlContent,
-      textContent,
-    }),
+    body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
@@ -88,6 +101,17 @@ export const newsletterController = {
         return res.status(500).json({ error: 'Email service is not configured on the server' });
       }
 
+      const files = Array.isArray(req.files) ? req.files : [];
+      const totalAttachmentBytes = files.reduce((sum, file) => sum + (file.size || 0), 0);
+      if (totalAttachmentBytes > 10 * 1024 * 1024) {
+        return res.status(400).json({ error: 'Total attachment size cannot exceed 10MB' });
+      }
+
+      const attachments = files.map((file) => ({
+        name: file.originalname,
+        content: file.buffer.toString('base64'),
+      }));
+
       const cleanSubject = subject.trim();
       const recipients = testEmail?.trim()
         ? [{ full_name: testEmail.trim(), email: testEmail.trim() }]
@@ -110,6 +134,7 @@ export const newsletterController = {
             subject: cleanSubject,
             htmlContent: buildHtmlBody(member.full_name, body),
             textContent: body,
+            attachments,
           });
           sentCount += 1;
         } catch (err) {
