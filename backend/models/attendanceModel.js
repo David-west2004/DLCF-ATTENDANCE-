@@ -1,33 +1,117 @@
 import pool from '../config/db.js';
 
 export const AttendanceModel = {
-  async markPresent(serviceId, memberId) {
-    await pool.query(
+  async markPresent(serviceId, memberId, conn = pool) {
+    // Check first so duplicate check-ins remain idempotent even if no UNIQUE key exists
+    const [existing] = await conn.query(
+      'SELECT id FROM attendance WHERE service_id = ? AND member_id = ? LIMIT 1',
+      [serviceId, memberId]
+    );
+    if (existing.length > 0) {
+      return { id: existing[0].id, alreadyPresent: true };
+    }
+
+    const [result] = await conn.query(
       'INSERT IGNORE INTO attendance (service_id, member_id) VALUES (?, ?)',
       [serviceId, memberId]
     );
+    return { id: result.insertId, alreadyPresent: false };
   },
 
   async checkIn({ service_id, member_id }) {
     await this.markPresent(service_id, member_id);
     return {
-      service_id,
-      member_id,
+      service_id: Number(service_id),
+      member_id: Number(member_id),
       status: 'present',
     };
+  },
+
+  async removeCheckIn({ service_id, member_id }) {
+    const [result] = await pool.query(
+      'DELETE FROM attendance WHERE service_id = ? AND member_id = ?',
+      [service_id, member_id]
+    );
+    return { deleted: result.affectedRows > 0 };
+  },
+
+  async getByService(serviceId) {
+    const [rows] = await pool.query(
+      `SELECT
+        a.id,
+        a.service_id,
+        a.member_id,
+        a.checked_in_at,
+        COALESCE(m.full_name, '') AS full_name,
+        COALESCE(m.phone, '') AS phone,
+        COALESCE(m.gmail, '') AS gmail,
+        COALESCE(m.course, 'N/A') AS course,
+        COALESCE(m.level, 'N/A') AS level,
+        COALESCE(m.address, 'N/A') AS address,
+        m.is_first_timer
+       FROM attendance a
+       JOIN members m ON a.member_id = m.id
+       WHERE a.service_id = ?
+       ORDER BY a.checked_in_at ASC, m.full_name ASC`,
+      [serviceId]
+    );
+    return rows;
+  },
+
+  async getAbsenteeReport(limit = 4) {
+    const safeLimit = Math.max(1, Math.min(Number(limit) || 4, 20));
+    const [recentServices] = await pool.query(
+      `SELECT id FROM services ORDER BY service_date DESC, id DESC LIMIT ?`,
+      [safeLimit]
+    );
+
+    if (recentServices.length === 0) {
+      return [];
+    }
+
+    const serviceIds = recentServices.map((s) => s.id);
+    const placeholders = serviceIds.map(() => '?').join(',');
+    const latestServiceId = serviceIds[0];
+
+    const [rows] = await pool.query(
+      `SELECT
+        m.id,
+        COALESCE(m.full_name, '') AS full_name,
+        COALESCE(m.phone, '') AS phone,
+        COALESCE(m.gmail, '') AS gmail,
+        COALESCE(m.course, 'N/A') AS course,
+        COALESCE(m.level, 'N/A') AS level,
+        COALESCE(m.address, 'N/A') AS address,
+        (SELECT COUNT(*) FROM attendance a_all WHERE a_all.member_id = m.id) AS total_attendances,
+        (SELECT COUNT(*)
+         FROM attendance a_rec
+         WHERE a_rec.member_id = m.id
+           AND a_rec.service_id IN (${placeholders})) AS recent_attended_count
+       FROM members m
+       WHERE m.is_first_timer = FALSE
+         AND m.id NOT IN (SELECT member_id FROM attendance WHERE service_id = ?)
+       ORDER BY recent_attended_count ASC, m.full_name ASC`,
+      [...serviceIds, latestServiceId]
+    );
+
+    return rows.map((r) => ({
+      ...r,
+      total_attendances: Number(r.total_attendances) || 0,
+      recent_attended_count: Number(r.recent_attended_count) || 0,
+    }));
   },
 
   async getExportRows(serviceId) {
     const [rows] = await pool.query(
       `SELECT 
-        m.full_name,
-        m.phone,
+        COALESCE(m.full_name, '') AS full_name,
+        COALESCE(m.phone, '') AS phone,
         COALESCE(m.gmail, '') AS gmail,
-        m.course,
-        m.level,
-        m.address,
+        COALESCE(m.course, '') AS course,
+        COALESCE(m.level, '') AS level,
+        COALESCE(m.address, '') AS address,
         CASE WHEN m.is_first_timer = 1 THEN 'First-Timer' ELSE 'Member' END AS category,
-        DATE_FORMAT(a.checked_in_at, '%h:%i %p') AS check_in_time
+        COALESCE(DATE_FORMAT(a.checked_in_at, '%h:%i %p'), '') AS check_in_time
        FROM attendance a
        JOIN members m ON a.member_id = m.id
        WHERE a.service_id = ?

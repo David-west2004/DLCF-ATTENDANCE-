@@ -7,17 +7,27 @@ export const memberController = {
       const members = await MemberModel.getAllWithPresence(req.query.serviceId);
       res.json(members);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      console.error('listMembers error:', err);
+      res.status(500).json({ error: 'Failed to load members' });
     }
   },
 
   async registerNewcomer(req, res) {
     try {
-      const { full_name, phone, gmail, course, level, address, service_id } = req.body;
+      const { full_name, phone, gmail, course, level, address, service_id } = req.body || {};
       const cleanPhone = normalizePhone(phone);
-      const cleanGmail = gmail ? gmail.trim().toLowerCase() : null;
+      const cleanGmail = gmail ? String(gmail).trim().toLowerCase() : null;
+      const numericServiceId = Number(service_id);
 
-      if (!full_name?.trim() || !cleanPhone || !course?.trim() || !level?.trim() || !address?.trim() || !service_id) {
+      if (
+        !full_name?.trim() ||
+        !cleanPhone ||
+        !course?.trim() ||
+        !level?.trim() ||
+        !address?.trim() ||
+        !Number.isInteger(numericServiceId) ||
+        numericServiceId <= 0
+      ) {
         return res.status(400).json({ error: 'All required fields must be filled' });
       }
 
@@ -28,32 +38,33 @@ export const memberController = {
         course: course.trim(),
         level: level.trim(),
         address: address.trim(),
-        service_id,
+        service_id: numericServiceId,
       });
 
       res.status(201).json({ success: true, ...result });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      console.error('registerNewcomer error:', err);
+      res.status(500).json({ error: 'Failed to register member' });
     }
   },
 
   async importMembers(req, res) {
     try {
-      const { members } = req.body;
+      const { members } = req.body || {};
       if (!Array.isArray(members) || members.length === 0) {
         return res.status(400).json({ error: 'Provide a non-empty members array' });
       }
 
       const cleaned = members
         .map((m) => {
-          const phone = normalizePhone(m.phone);
+          const phone = normalizePhone(m?.phone);
           return {
-            full_name: (m.full_name || '').trim(),
+            full_name: String(m?.full_name || '').trim(),
             phone,
-            gmail: m.gmail ? m.gmail.trim().toLowerCase() : null,
-            course: (m.course || 'N/A').trim(),
-            level: (m.level || 'N/A').trim(),
-            address: (m.address || 'N/A').trim(),
+            gmail: m?.gmail ? String(m.gmail).trim().toLowerCase() : null,
+            course: String(m?.course || 'N/A').trim(),
+            level: String(m?.level || 'N/A').trim(),
+            address: String(m?.address || 'N/A').trim(),
           };
         })
         .filter((m) => m.full_name && m.phone);
@@ -65,7 +76,8 @@ export const memberController = {
       const stats = await MemberModel.bulkUpsert(cleaned);
       res.json({ success: true, ...stats });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      console.error('importMembers error:', err);
+      res.status(500).json({ error: 'Failed to import members' });
     }
   },
 };

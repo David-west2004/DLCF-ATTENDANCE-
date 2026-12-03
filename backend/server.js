@@ -25,7 +25,8 @@ app.get('/api/health', async (req, res) => {
     await pool.query('SELECT 1');
     res.json({ status: 'ok', database: 'connected' });
   } catch (err) {
-    res.status(500).json({ status: 'error', error: err.message });
+    console.error('Health check failed:', err);
+    res.status(500).json({ status: 'error', error: 'Database connection failed' });
   }
 });
 
@@ -35,6 +36,18 @@ app.use('/api/attendance', attendanceRoutes);
 app.use('/api/newsletter', newsletterRoutes);
 app.use('/api/newsletters', newsletterRoutes);
 app.use('/api/teams', teamRoutes);
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API route not found' });
+});
+
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON payload' });
+  }
+  console.error('Unhandled server error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

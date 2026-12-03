@@ -11,6 +11,8 @@ export default function NewMemberModal({ isOpen, initialName, onClose, onSubmit 
     address: '',
   });
 
+  const [submitting, setSubmitting] = useState(false);
+
   useEffect(() => {
     setFormData((prev) => ({ ...prev, full_name: initialName || '' }));
   }, [initialName, isOpen]);
@@ -19,8 +21,16 @@ export default function NewMemberModal({ isOpen, initialName, onClose, onSubmit 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await onSubmit(formData);
-    setFormData({ full_name: '', phone: '', gmail: '', course: '', level: '100L', address: '' });
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const ok = await onSubmit(formData);
+      if (ok !== false) {
+        setFormData({ full_name: '', phone: '', gmail: '', course: '', level: '100L', address: '' });
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -89,9 +99,10 @@ export default function NewMemberModal({ isOpen, initialName, onClose, onSubmit 
           />
           <button
             type="submit"
-            className="w-full py-3 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl mt-2 transition"
+            disabled={submitting}
+            className="w-full py-3 bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-semibold rounded-xl mt-2 transition"
           >
-            Save & Mark Present
+            {submitting ? 'Saving...' : 'Save & Mark Present'}
           </button>
         </form>
       </div>

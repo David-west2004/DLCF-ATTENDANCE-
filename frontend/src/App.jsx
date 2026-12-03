@@ -7,23 +7,36 @@ import TeamsView from './components/teamView';
 import NewMemberModal from './components/newMemberModal';
 import PinModal from './components/pinModal';
 
+function safeJsonParse(raw, fallback) {
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const EMPTY_DASHBOARD = {
+  totalPresent: 0,
+  firstTimers: [],
+  absentees: [],
+  frequentAbsenteeCount: 0,
+};
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('usher');
   const [service, setService] = useState(null);
   const [servicesList, setServicesList] = useState([]);
   const [selectedServiceId, setSelectedServiceId] = useState(null);
   const [members, setMembers] = useState([]);
-  const [dashboard, setDashboard] = useState({
-    totalPresent: 0,
-    firstTimers: [],
-    absentees: [],
-    frequentAbsenteeCount: 0,
-  });
+  const [dashboard, setDashboard] = useState(EMPTY_DASHBOARD);
+  const [dashboardError, setDashboardError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
-  const [offlineQueue, setOfflineQueue] = useState(() =>
-    JSON.parse(localStorage.getItem('offline_queue') || '[]')
-  );
+  const [offlineQueue, setOfflineQueue] = useState(() => {
+    const parsed = safeJsonParse(localStorage.getItem('offline_queue') || '[]', []);
+    return Array.isArray(parsed) ? parsed : [];
+  });
   const [loading, setLoading] = useState(true);
 
   const [newModalState, setNewModalState] = useState({ open: false, initialName: '' });
@@ -49,13 +62,15 @@ export default function App() {
   }, [offlineQueue]);
 
   const loadForService = async (targetService) => {
+    if (!targetService?.id) return;
     setService(targetService);
     setSelectedServiceId(targetService.id);
     localStorage.setItem('cached_service', JSON.stringify(targetService));
 
     const membersData = await api.getMembers(targetService.id);
-    setMembers(membersData);
-    localStorage.setItem('cached_members', JSON.stringify(membersData));
+    const safeMembers = Array.isArray(membersData) ? membersData : [];
+    setMembers(safeMembers);
+    localStorage.setItem('cached_members', JSON.stringify(safeMembers));
   };
 
   const loadInitialData = async () => {
@@ -63,13 +78,15 @@ export default function App() {
       const todayService = await api.getTodayService();
       await loadForService(todayService);
     } catch {
-      const cachedService = JSON.parse(localStorage.getItem('cached_service') || 'null');
-      const cachedMembers = JSON.parse(localStorage.getItem('cached_members') || '[]');
-      if (cachedService) {
+      const cachedService = safeJsonParse(localStorage.getItem('cached_service') || 'null', null);
+      const cachedMembers = safeJsonParse(localStorage.getItem('cached_members') || '[]', []);
+      if (cachedService?.id) {
         setService(cachedService);
         setSelectedServiceId((prev) => prev || cachedService.id);
       }
-      if (cachedMembers.length) setMembers(cachedMembers);
+      if (Array.isArray(cachedMembers) && cachedMembers.length) {
+        setMembers(cachedMembers);
+      }
     } finally {
       setLoading(false);
     }
@@ -80,7 +97,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!isOffline && offlineQueue.length > 0 && service) {
+    if (!isOffline && offlineQueue.length > 0 && service?.id) {
       (async () => {
         try {
           for (const memberId of offlineQueue) {
@@ -96,22 +113,52 @@ export default function App() {
     }
   }, [isOffline, offlineQueue, service]);
 
+  const fetchDashboard = async (serviceId) => {
+    if (!serviceId) return;
+    try {
+      setDashboardError('');
+      const data = await api.getTeamDashboard(serviceId);
+      setDashboard({
+        totalPresent: Number(data?.totalPresent) || 0,
+        firstTimers: Array.isArray(data?.firstTimers) ? data.firstTimers : [],
+        absentees: Array.isArray(data?.absentees) ? data.absentees : [],
+        frequentAbsenteeCount: Number(data?.frequentAbsenteeCount) || 0,
+      });
+    } catch (err) {
+      console.error('Dashboard fetch error:', err);
+      setDashboardError(err.response?.data?.error || 'Could not load team dashboard.');
+    }
+  };
+
   useEffect(() => {
     if (activeTab === 'teams') {
-      api.getAllServices().then(setServicesList);
+      api
+        .getAllServices()
+        .then((list) => {
+          const safeList = Array.isArray(list) ? list : [];
+          setServicesList(safeList);
+          if (!selectedServiceId && safeList.length > 0) {
+            setSelectedServiceId(safeList[0].id);
+          }
+        })
+        .catch((err) => {
+          console.error('Services fetch error:', err);
+        });
     }
   }, [activeTab]);
 
   useEffect(() => {
     if (activeTab === 'teams' && selectedServiceId) {
-      api.getTeamDashboard(selectedServiceId).then(setDashboard);
+      fetchDashboard(selectedServiceId);
     }
   }, [activeTab, selectedServiceId]);
 
   const filteredMembers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter((m) => {
+    const safeList = Array.isArray(members) ? members : [];
+    const q = (searchQuery ?? '').trim().toLowerCase();
+    if (!q) return safeList;
+    return safeList.filter((m) => {
+      if (!m) return false;
       const fullName = String(m.full_name ?? '').toLowerCase();
       const phone = String(m.phone ?? '').toLowerCase();
       const course = String(m.course ?? '').toLowerCase();
@@ -152,14 +199,19 @@ export default function App() {
   };
 
   const handleRegisterNewcomer = async (formData) => {
-    if (!service) return;
+    if (!service?.id) {
+      alert('No active service selected.');
+      return false;
+    }
     try {
       await api.registerNewcomer({ ...formData, service_id: service.id });
       setNewModalState({ open: false, initialName: '' });
       setSearchQuery('');
       await loadForService(service);
+      return true;
     } catch (err) {
       alert(err.response?.data?.error || 'Could not register member. Check connection.');
+      return false;
     }
   };
 
@@ -167,7 +219,7 @@ export default function App() {
     const created = await api.createService({ title, service_date });
     await loadForService(created);
     const updatedServices = await api.getAllServices();
-    setServicesList(updatedServices);
+    setServicesList(Array.isArray(updatedServices) ? updatedServices : []);
   };
 
   const handleSwitchTab = (tab) => {
@@ -180,7 +232,7 @@ export default function App() {
   const handleVerifyPin = async (pin) => {
     try {
       const res = await api.verifyPin(pin);
-      if (res.authorized) {
+      if (res?.authorized) {
         sessionStorage.setItem('teams_unlocked', 'true');
         setIsTeamsUnlocked(true);
         setShowPinModal(false);
@@ -198,11 +250,16 @@ export default function App() {
   };
 
   const handleCycleFollowUp = async (memberId, currentStatus) => {
+    if (!selectedServiceId) return;
     const order = ['pending', 'contacted', 'visited'];
-    const nextStatus = order[(order.indexOf(currentStatus) + 1) % order.length];
-    await api.updateFollowUp(memberId, selectedServiceId, nextStatus);
-    const updated = await api.getTeamDashboard(selectedServiceId);
-    setDashboard(updated);
+    const currentIndex = order.indexOf(currentStatus);
+    const nextStatus = order[(currentIndex + 1) % order.length];
+    try {
+      await api.updateFollowUp(memberId, selectedServiceId, nextStatus);
+      await fetchDashboard(selectedServiceId);
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to update follow-up status.');
+    }
   };
 
   if (loading) {
@@ -245,7 +302,12 @@ export default function App() {
             onSelectService={setSelectedServiceId}
             onCreateService={handleCreateService}
             dashboard={dashboard}
-            onExportCsv={() => window.open(api.getExportCsvUrl(selectedServiceId), '_blank')}
+            dashboardError={dashboardError}
+            onExportCsv={() => {
+              if (selectedServiceId) {
+                window.open(api.getExportCsvUrl(selectedServiceId), '_blank');
+              }
+            }}
             onLockView={handleLockView}
             onCycleFollowUp={handleCycleFollowUp}
             onSendNewsletter={api.sendNewsletter}

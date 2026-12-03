@@ -19,11 +19,11 @@ export default function NewsletterCard({ selectedServiceId, onSendNewsletter }) 
         filterGroup,
         serviceId: selectedServiceId,
       });
-      setStatusMsg(res.message || 'Newsletter sent!');
+      setStatusMsg(res?.message || 'Newsletter sent!');
       setSubject('');
       setBody('');
     } catch (err) {
-      setStatusMsg(err.response?.data?.error || 'Failed to send newsletter.');
+      setStatusMsg(err?.response?.data?.error || err?.message || 'Failed to send newsletter.');
     } finally {
       setSending(false);
     }

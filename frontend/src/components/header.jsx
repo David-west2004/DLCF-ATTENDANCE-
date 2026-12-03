@@ -18,7 +18,7 @@ export default function Header({ serviceTitle, activeTab, isTeamsUnlocked, onSwi
             <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">
               Fellowship Check-In
             </h1>
-            <p className="text-xs text-blue-200 truncate">{serviceTitle}</p>
+            <p className="text-xs text-blue-200 truncate">{serviceTitle || 'Loading service...'}</p>
           </div>
         </div>
 

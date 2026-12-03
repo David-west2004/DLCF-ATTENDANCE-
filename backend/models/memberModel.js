@@ -1,23 +1,32 @@
 import pool from '../config/db.js';
+import { AttendanceModel } from './attendanceModel.js';
+import { getFollowUpSchema } from '../utils/followUpSchema.js';
 
 export const MemberModel = {
   async getAllWithPresence(serviceId) {
     const [rows] = await pool.query(
       `SELECT 
-        m.*,
+        m.id,
+        COALESCE(m.full_name, '') AS full_name,
+        COALESCE(m.phone, '') AS phone,
+        COALESCE(m.gmail, '') AS gmail,
+        COALESCE(m.course, 'N/A') AS course,
+        COALESCE(m.level, 'N/A') AS level,
+        COALESCE(m.address, 'N/A') AS address,
+        m.is_first_timer,
         CASE WHEN a.id IS NOT NULL THEN 1 ELSE 0 END AS is_present,
         a.checked_in_at
        FROM members m
        LEFT JOIN attendance a ON m.id = a.member_id AND a.service_id = ?
        ORDER BY m.full_name ASC`,
-      [serviceId || 0]
+      [Number(serviceId) || 0]
     );
     return rows;
   },
 
   async findMembersWithEmails() {
     const [rows] = await pool.query(
-      `SELECT id, full_name, TRIM(gmail) AS email
+      `SELECT id, COALESCE(full_name, '') AS full_name, TRIM(gmail) AS email
        FROM members
        WHERE gmail IS NOT NULL AND TRIM(gmail) <> ''
        ORDER BY full_name ASC`
@@ -59,16 +68,25 @@ export const MemberModel = {
         );
         memberId = insertRes.insertId;
 
-        await conn.query(
-          'INSERT INTO follow_up_notes (member_id, service_id, status) VALUES (?, ?, ?)',
-          [memberId, service_id, 'pending']
-        );
+        const followUpSchema = await getFollowUpSchema(conn);
+        if (followUpSchema.exists) {
+          if (followUpSchema.hasServiceId) {
+            await conn.query(
+              'INSERT INTO follow_up_notes (member_id, service_id, status) VALUES (?, ?, ?)',
+              [memberId, service_id, 'pending']
+            );
+          } else {
+            await conn.query(
+              `INSERT INTO follow_up_notes (member_id, status)
+               VALUES (?, ?)
+               ON DUPLICATE KEY UPDATE status = status`,
+              [memberId, 'pending']
+            );
+          }
+        }
       }
 
-      await conn.query(
-        'INSERT IGNORE INTO attendance (service_id, member_id) VALUES (?, ?)',
-        [service_id, memberId]
-      );
+      await AttendanceModel.markPresent(service_id, memberId, conn);
 
       await conn.commit();
       return { member_id: memberId, alreadyExisted: existing.length > 0 };

@@ -8,6 +8,7 @@ export default function TeamsView({
   onSelectService,
   onCreateService,
   dashboard,
+  dashboardError,
   onExportCsv,
   onLockView,
   onCycleFollowUp,
@@ -17,22 +18,26 @@ export default function TeamsView({
   const [newTitle, setNewTitle] = useState('');
   const [newDate, setNewDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [creatingService, setCreatingService] = useState(false);
+  const [serviceError, setServiceError] = useState('');
 
   const safeServices = Array.isArray(servicesList) ? servicesList : [];
   const firstTimers = Array.isArray(dashboard?.firstTimers) ? dashboard.firstTimers : [];
   const absentees = Array.isArray(dashboard?.absentees) ? dashboard.absentees : [];
 
   const visibleAbsentees = onlyFrequentAbsentees
-    ? absentees.filter((ab) => Boolean(ab.is_frequent_absentee))
+    ? absentees.filter((ab) => Boolean(ab?.is_frequent_absentee))
     : absentees;
 
   const handleServiceSubmit = async (e) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
     setCreatingService(true);
+    setServiceError('');
     try {
       await onCreateService({ title: newTitle.trim(), service_date: newDate });
       setNewTitle('');
+    } catch (err) {
+      setServiceError(err?.response?.data?.error || 'Could not save service.');
     } finally {
       setCreatingService(false);
     }
@@ -73,7 +78,14 @@ export default function TeamsView({
         >
           {creatingService ? 'Saving...' : 'Save & Set as Active Service'}
         </button>
+        {serviceError && <p className="text-xs text-rose-600 font-medium">{serviceError}</p>}
       </form>
+
+      {dashboardError && (
+        <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3.5 py-2.5 rounded-xl">
+          {dashboardError}
+        </div>
+      )}
 
       {/* Service Selector & Actions */}
       <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
@@ -98,8 +110,9 @@ export default function TeamsView({
         <div className="flex items-center justify-between pt-1">
           <button
             type="button"
+            disabled={!selectedServiceId}
             onClick={onExportCsv}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg transition"
+            className="inline-flex items-center gap-2 px-3.5 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition"
           >
             <Download className="w-4 h-4" />
             Export Selected CSV

@@ -1,4 +1,3 @@
-import { MemberModel } from '../models/memberModel.js';
 import { NewsletterModel } from '../models/newsLetterModel.js';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
@@ -13,8 +12,8 @@ function escapeHtml(text = '') {
 }
 
 function buildHtmlBody(memberName, rawBody) {
-  const firstName = memberName?.trim().split(/\s+/)[0] || 'Friend';
-  const paragraphs = String(rawBody)
+  const firstName = String(memberName || '').trim().split(/\s+/)[0] || 'Friend';
+  const paragraphs = String(rawBody || '')
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean)
@@ -33,10 +32,6 @@ async function sendSingleBrevoEmail({ toEmail, toName, subject, htmlContent, tex
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL;
   const senderName = process.env.BREVO_SENDER_NAME || 'Fellowship Secretariat';
-
-  if (!apiKey || !senderEmail) {
-    throw new Error('Missing BREVO_API_KEY or BREVO_SENDER_EMAIL in environment variables');
-  }
 
   const response = await fetch(BREVO_API_URL, {
     method: 'POST',
@@ -78,21 +73,25 @@ export const newsletterController = {
       res.json(history);
     } catch (err) {
       console.error('getHistory error:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to load newsletter history' });
     }
   },
 
   async sendNewsletter(req, res) {
     try {
-      const { subject, body, testEmail } = req.body;
+      const { subject, body, testEmail, filterGroup = 'all', serviceId = null } = req.body || {};
       if (!subject?.trim() || !body?.trim()) {
         return res.status(400).json({ error: 'Subject and message body are required' });
       }
 
+      if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) {
+        return res.status(500).json({ error: 'Email service is not configured on the server' });
+      }
+
       const cleanSubject = subject.trim();
       const recipients = testEmail?.trim()
-        ? [{ id: null, full_name: testEmail.trim(), email: testEmail.trim() }]
-        : await MemberModel.findMembersWithEmails();
+        ? [{ full_name: testEmail.trim(), email: testEmail.trim() }]
+        : await NewsletterModel.getRecipientEmails({ filterGroup, serviceId });
 
       if (recipients.length === 0) {
         return res.status(400).json({ error: 'No members with valid email addresses found' });
@@ -114,9 +113,10 @@ export const newsletterController = {
           });
           sentCount += 1;
         } catch (err) {
+          console.error(`Newsletter send failure for ${member.email}:`, err.message);
           failures.push({
             email: member.email,
-            error: err.message,
+            error: 'Delivery failed',
           });
         }
 
@@ -141,7 +141,7 @@ export const newsletterController = {
       });
     } catch (err) {
       console.error('sendNewsletter error:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to send newsletter' });
     }
   },
 };

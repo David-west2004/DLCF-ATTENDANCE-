@@ -4,7 +4,7 @@ export const ServiceModel = {
   async findOrCreateToday() {
     const today = new Date().toISOString().split('T')[0];
     const [rows] = await pool.query(
-      "SELECT id, title, DATE_FORMAT(service_date, '%Y-%m-%d') AS service_date, status FROM services WHERE service_date = ? LIMIT 1",
+      "SELECT id, COALESCE(title, 'Sunday Service') AS title, DATE_FORMAT(service_date, '%Y-%m-%d') AS service_date, status FROM services WHERE service_date = ? LIMIT 1",
       [today]
     );
 
@@ -18,7 +18,7 @@ export const ServiceModel = {
     );
 
     const [[created]] = await pool.query(
-      "SELECT id, title, DATE_FORMAT(service_date, '%Y-%m-%d') AS service_date, status FROM services WHERE id = ?",
+      "SELECT id, COALESCE(title, 'Sunday Service') AS title, DATE_FORMAT(service_date, '%Y-%m-%d') AS service_date, status FROM services WHERE id = ?",
       [result.insertId]
     );
     return created;
@@ -36,7 +36,7 @@ export const ServiceModel = {
     );
 
     const [[service]] = await pool.query(
-      "SELECT id, title, DATE_FORMAT(service_date, '%Y-%m-%d') AS service_date, status FROM services WHERE service_date = ?",
+      "SELECT id, COALESCE(title, 'Service') AS title, DATE_FORMAT(service_date, '%Y-%m-%d') AS service_date, status FROM services WHERE service_date = ? LIMIT 1",
       [cleanDate]
     );
     return service;
@@ -46,15 +46,18 @@ export const ServiceModel = {
     const [rows] = await pool.query(
       `SELECT
         s.id,
-        s.title,
+        COALESCE(s.title, 'Service') AS title,
         DATE_FORMAT(s.service_date, '%Y-%m-%d') AS service_date,
         s.status,
         COUNT(a.id) AS attendance_count
        FROM services s
        LEFT JOIN attendance a ON s.id = a.service_id
-       GROUP BY s.id
+       GROUP BY s.id, s.title, s.service_date, s.status
        ORDER BY s.service_date DESC, s.id DESC`
     );
-    return rows;
+    return rows.map((r) => ({
+      ...r,
+      attendance_count: Number(r.attendance_count) || 0,
+    }));
   },
 };

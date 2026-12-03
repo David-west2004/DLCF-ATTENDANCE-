@@ -8,6 +8,9 @@ export default function CheckInView({
   onCheckIn,
   onOpenNewModal,
 }) {
+  const safeMembers = Array.isArray(filteredMembers) ? filteredMembers : [];
+  const safeQuery = searchQuery ?? '';
+
   return (
     <>
       <div className="relative mb-3">
@@ -15,7 +18,7 @@ export default function CheckInView({
         <input
           type="text"
           placeholder="Search your name, phone, or department..."
-          value={searchQuery}
+          value={safeQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full pl-11 pr-4 py-3 bg-white border border-slate-300 rounded-xl text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
         />
@@ -31,29 +34,31 @@ export default function CheckInView({
       </button>
 
       <div className="space-y-2.5">
-        {filteredMembers.length === 0 ? (
+        {safeMembers.length === 0 ? (
           <div className="text-center py-10 bg-white rounded-xl border border-slate-200 p-6">
             <p className="text-slate-600 font-medium mb-2">
-              No member found matching "{searchQuery}"
+              No member found matching "{safeQuery}"
             </p>
             <button
               type="button"
-              onClick={() => onOpenNewModal(searchQuery)}
+              onClick={() => onOpenNewModal(safeQuery)}
               className="text-blue-700 font-semibold underline"
             >
-              + Register "{searchQuery}" as a New Member
+              + Register "{safeQuery}" as a New Member
             </button>
           </div>
         ) : (
-          filteredMembers.map((member) => (
+          safeMembers.map((member) => (
             <div
               key={member.id}
               className="bg-white p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="font-semibold text-slate-900 truncate">{member.full_name}</p>
+                <p className="font-semibold text-slate-900 truncate">
+                  {member.full_name || 'Unnamed'}
+                </p>
                 <p className="text-xs text-slate-500 truncate">
-                  {member.course} • {member.level}
+                  {member.course || 'N/A'} • {member.level || 'N/A'}
                   {typeof member.total_attendances === 'number' && (
                     <span className="ml-1.5 text-blue-700 font-medium">
                       • {member.total_attendances}{' '}
