@@ -54,19 +54,24 @@ The **Check-In** tab is the default screen when you open the app.
 
 ## 3. Teams View (Evangelism, Secretariat & Leadership)
 
-### Unlocking & Locking Teams View
+### Unlocking, Navigating Tabs & Locking Teams View
 1. Tap **Teams View** in the top-right header (marked with a lock icon when locked).
 2. In the **Team Leaders Access** prompt, enter the leadership PIN and tap **Unlock Dashboard**.
-3. When you finish reviewing reports or handing the device back to an usher, tap **Lock View** inside the service card to return to the public Check-In screen. *(The dashboard also locks automatically when you close the browser tab.)*
+3. Once unlocked, a pinned **Teams View** header stays at the top showing the currently selected service and the **Lock View** button.
+4. Use the horizontal tab bar right below the header to jump directly to any section in one tap (swipe sideways on narrow phone screens if needed):
+   - **Follow-Up** *(default tab, with a count badge showing total First-Timers + Absentees)*
+   - **Analytics**
+   - **Newsletter**
+   - **Services & Export**
+5. When you finish reviewing reports or handing the device back to an usher, tap **Lock View** in the pinned header to return to the public Check-In screen. *(The dashboard also locks automatically when you close the browser tab.)*
 
-### Creating or Switching the Active Service
-- **Create / Update Today's or Another Service:** Under **Create or Switch Service Name**, type a service name (e.g., `Midweek Service`, `Vigil`), pick the date, and tap **Save & Set as Active Service**. All new check-ins on the Check-In tab will immediately count toward that service.
-- **View Past Services:** Use the **Select Service Date** dropdown to switch between recorded services and review historical turnout, first-timers, and absentees.
+### Follow-Up Tab: Summary, Quick Search, First-Timers & Absentees
+The **Follow-Up** tab opens by default and includes:
+- **Summary Cards:** Live counts for **Present**, **First-Timers**, and **Frequent Absentees** for the selected service.
+- **Quick Search Filter:** Type into **`Search by name, phone, or department...`** to instantly filter both the **First-Timers** and **Absentees** lists by name, phone number, or course/department. Tap the **X** button inside the search box to clear the filter.
+- **Bounded Scrollable Lists:** Both **First-Timers (Evangelism & Follow-Up)** and **Absentees** sit inside compact, independently scrollable boxes so large lists (100+ records) never stretch the page.
 
-### First-Timers (Evangelism & Follow-Up)
-At the top of Teams View, summary cards show **Present**, **First-Timers**, and **Frequent Absentees** for the selected service.
-
-In the **First-Timers (Evangelism & Follow-Up)** list:
+#### First-Timers (Evangelism & Follow-Up)
 - Tap the status badge next to a newcomer's name to cycle their follow-up progress:
   **`pending`** → **`contacted`** → **`visited`**
 - Tap the **phone icon** to call them directly from your phone.
@@ -74,25 +79,21 @@ In the **First-Timers (Evangelism & Follow-Up)** list:
   - Visits **1 and 2**: The newcomer remains in the **First-Timers** follow-up list.
   - Visit **3**: On their 3rd recorded attendance, the system **automatically promotes them to an Established Member**, moving them out of the active First-Timers queue.
 
-### Absentees & Frequent Absentees
-The **Absentees** section lists established members who missed the selected service, showing their phone number, address, total attendances, and last attended date (or `Never attended`).
+#### Absentees & Frequent Absentees
+- The **Absentees** list shows established members who missed the selected service, including their phone number, address, total attendances, and last attended date (or `Never attended`).
 - Members who attended **0 or 1 of the last 3 services** (missing at least 2 recent services) are highlighted with a **Frequent Absentee** badge.
 - Tap **Filter Frequent** to focus only on frequent absentees (**Showing Frequent Only**).
 - Tap **Call** beside any absentee to dial them immediately.
 
-### Reading Fellowship Trends & Insights
-Scroll down to **Fellowship Trends & Insights** for four live overview cards:
+### Analytics Tab: Fellowship Trends & Insights
+Switch to the **Analytics** tab to view **Fellowship Trends & Insights**:
 1. **Directory & Retention:** Shows total directory size, **Established** members, **In Follow-Up** (active first-timers), **Graduated (3+)** former first-timers, and the Established vs. First-Timers ratio bar.
 2. **Turnout Trend (Last 8 Services):** Compares total attendance and newcomer counts across the 8 most recent services.
 3. **By Academic Level:** Shows check-in volume and member count per academic level.
 4. **Top 5 Departments:** Highlights the 5 most active courses/departments by total check-ins.
 
-### Exporting Attendance (CSV)
-- Select the service you want in **Select Service Date** and tap **Export Selected CSV**.
-- A spreadsheet file (`attendance-service-<id>.csv`) downloads with columns for **Full Name**, **Phone**, **Gmail**, **Course**, **Level**, **Address**, **Category** (`First-Timer` or `Member`), and **Check-In Time**.
-
-### Sending Newsletters with Attachments
-In **Send Gmail Newsletter**:
+### Newsletter Tab: Sending Newsletters with Attachments
+Switch to the **Newsletter** tab (**Send Gmail Newsletter**):
 1. Choose the recipient group:
    - **All Members with Gmail**
    - **First-Timers (Selected Service)**
@@ -100,6 +101,12 @@ In **Send Gmail Newsletter**:
 2. Enter a **Newsletter Subject** and write your announcement in the message box.
 3. *(Optional)* Tap **Attach Image / File** to attach flyers, photos, or documents (images, `.pdf`, `.doc`, `.docx` — up to **5 files** and **10MB max** total). Tap the **X** on any file pill to remove it before sending.
 4. Tap **Send Newsletter via Gmail**. Each recipient receives an individual email with no CC or BCC.
+
+### Services & Export Tab: Managing Services & CSV Export
+Switch to the **Services & Export** tab to manage services or download attendance sheets:
+- **Create or Switch Service Name:** Type a service name (e.g., `Midweek Service`, `Vigil`), pick the date, and tap **Save & Set as Active Service**. All new check-ins on the Check-In tab will immediately count toward that service.
+- **Select Service Date:** Choose any recorded service from the dropdown to review its attendance, first-timers, and absentees across the other tabs.
+- **Export Selected CSV:** Tap **Export Selected CSV** to download a spreadsheet (`attendance-service-<id>.csv`) with columns for **Full Name**, **Phone**, **Gmail**, **Course**, **Level**, **Address**, **Category** (`First-Timer` or `Member`), and **Check-In Time**.
 
 ---
 
