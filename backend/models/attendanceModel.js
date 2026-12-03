@@ -1,5 +1,7 @@
 import pool from '../config/db.js';
 
+const GRADUATION_THRESHOLD = 3;
+
 export const AttendanceModel = {
   async markPresent(serviceId, memberId, conn = pool) {
     // Check first so duplicate check-ins remain idempotent even if no UNIQUE key exists
@@ -8,22 +10,38 @@ export const AttendanceModel = {
       [serviceId, memberId]
     );
     if (existing.length > 0) {
-      return { id: existing[0].id, alreadyPresent: true };
+      return { id: existing[0].id, alreadyPresent: true, graduated: false };
     }
 
     const [result] = await conn.query(
       'INSERT IGNORE INTO attendance (service_id, member_id) VALUES (?, ?)',
       [serviceId, memberId]
     );
-    return { id: result.insertId, alreadyPresent: false };
+
+    const [[countRow]] = await conn.query(
+      'SELECT COUNT(*) AS total FROM attendance WHERE member_id = ?',
+      [memberId]
+    );
+
+    let graduated = false;
+    if (Number(countRow?.total) >= GRADUATION_THRESHOLD) {
+      const [gradResult] = await conn.query(
+        'UPDATE members SET is_first_timer = FALSE WHERE id = ? AND is_first_timer = TRUE',
+        [memberId]
+      );
+      graduated = gradResult.affectedRows > 0;
+    }
+
+    return { id: result.insertId, alreadyPresent: false, graduated };
   },
 
   async checkIn({ service_id, member_id }) {
-    await this.markPresent(service_id, member_id);
+    const { graduated } = await this.markPresent(service_id, member_id);
     return {
       service_id: Number(service_id),
       member_id: Number(member_id),
       status: 'present',
+      graduated: Boolean(graduated),
     };
   },
 

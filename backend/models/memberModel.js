@@ -86,10 +86,14 @@ export const MemberModel = {
         }
       }
 
-      await AttendanceModel.markPresent(service_id, memberId, conn);
+      const { graduated } = await AttendanceModel.markPresent(service_id, memberId, conn);
 
       await conn.commit();
-      return { member_id: memberId, alreadyExisted: existing.length > 0 };
+      return {
+        member_id: memberId,
+        alreadyExisted: existing.length > 0,
+        graduated: Boolean(graduated),
+      };
     } catch (err) {
       await conn.rollback();
       throw err;

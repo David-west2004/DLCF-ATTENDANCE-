@@ -13,6 +13,7 @@ export const api = {
   registerNewcomer: (payload) => client.post('/members/newcomer', payload).then((r) => r.data),
   verifyPin: (pin) => client.post('/teams/verify-pin', { pin }).then((r) => r.data),
   getTeamDashboard: (serviceId) => client.get(`/teams/dashboard/${serviceId}`).then((r) => r.data),
+  getTeamAnalytics: () => client.get('/teams/analytics').then((r) => r.data),
   updateFollowUp: (memberId, serviceId, status) =>
     client.patch(`/teams/followup/${memberId}/${serviceId}`, { status }).then((r) => r.data),
   sendNewsletter: (payload) => client.post('/newsletter/send', payload).then((r) => r.data),

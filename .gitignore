@@ -21,4 +21,5 @@ npm-debug.log*
 Thumbs.db
 
 *.xlsx
+*.csv
 backend/ingestion.js

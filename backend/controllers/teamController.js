@@ -37,4 +37,14 @@ export const teamController = {
       res.status(500).json({ error: 'Failed to update follow-up status' });
     }
   },
+
+  async getAnalytics(req, res) {
+    try {
+      const data = await TeamModel.getAnalytics();
+      res.json(data);
+    } catch (err) {
+      console.error('getAnalytics error:', err);
+      res.status(500).json({ error: 'Failed to load team analytics' });
+    }
+  },
 };

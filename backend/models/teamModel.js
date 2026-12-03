@@ -161,4 +161,95 @@ export const TeamModel = {
       );
     }
   },
+
+  async getAnalytics() {
+    const [serviceTrendsRows] = await pool.query(
+      `SELECT
+        s.id,
+        s.title,
+        DATE_FORMAT(s.service_date, '%b %d') AS label,
+        COUNT(a.id) AS total_present,
+        COALESCE(SUM(CASE WHEN m.is_first_timer = TRUE THEN 1 ELSE 0 END), 0) AS first_timers
+       FROM (
+         SELECT id, title, service_date
+         FROM services
+         ORDER BY service_date DESC, id DESC
+         LIMIT 8
+       ) s
+       LEFT JOIN attendance a ON a.service_id = s.id
+       LEFT JOIN members m ON m.id = a.member_id
+       GROUP BY s.id, s.title, s.service_date
+       ORDER BY s.service_date ASC, s.id ASC`
+    );
+
+    const [byLevelRows] = await pool.query(
+      `SELECT
+        COALESCE(NULLIF(TRIM(m.level), ''), 'Unspecified') AS level,
+        COUNT(DISTINCT m.id) AS member_count,
+        COUNT(a.id) AS total_checkins
+       FROM members m
+       LEFT JOIN attendance a ON a.member_id = m.id
+       GROUP BY COALESCE(NULLIF(TRIM(m.level), ''), 'Unspecified')
+       ORDER BY total_checkins DESC, member_count DESC, level ASC`
+    );
+
+    const [topCoursesRows] = await pool.query(
+      `SELECT
+        COALESCE(NULLIF(TRIM(m.course), ''), 'Unspecified') AS course,
+        COUNT(DISTINCT m.id) AS member_count,
+        COUNT(a.id) AS total_checkins
+       FROM members m
+       LEFT JOIN attendance a ON a.member_id = m.id
+       GROUP BY COALESCE(NULLIF(TRIM(m.course), ''), 'Unspecified')
+       ORDER BY total_checkins DESC, member_count DESC, course ASC
+       LIMIT 5`
+    );
+
+    const followUpSchema = await getFollowUpSchema();
+    const graduatedExpr = followUpSchema.exists
+      ? `COALESCE(SUM(
+          CASE
+            WHEN m.is_first_timer = FALSE
+              AND EXISTS (SELECT 1 FROM attendance a WHERE a.member_id = m.id)
+              AND EXISTS (SELECT 1 FROM follow_up_notes f WHERE f.member_id = m.id)
+            THEN 1 ELSE 0
+          END
+        ), 0)`
+      : '0';
+
+    const [[retentionRow]] = await pool.query(
+      `SELECT
+        COUNT(*) AS total_directory,
+        COALESCE(SUM(CASE WHEN m.is_first_timer = TRUE THEN 1 ELSE 0 END), 0) AS active_first_timers,
+        COALESCE(SUM(CASE WHEN m.is_first_timer = FALSE THEN 1 ELSE 0 END), 0) AS established_members,
+        ${graduatedExpr} AS graduated_first_timers
+       FROM members m`
+    );
+
+    return {
+      serviceTrends: (serviceTrendsRows || []).map((row) => ({
+        id: Number(row.id),
+        title: row.title || 'Service',
+        label: row.label || '',
+        total_present: Number(row.total_present) || 0,
+        first_timers: Number(row.first_timers) || 0,
+      })),
+      byLevel: (byLevelRows || []).map((row) => ({
+        level: row.level || 'Unspecified',
+        member_count: Number(row.member_count) || 0,
+        total_checkins: Number(row.total_checkins) || 0,
+      })),
+      topCourses: (topCoursesRows || []).map((row) => ({
+        course: row.course || 'Unspecified',
+        member_count: Number(row.member_count) || 0,
+        total_checkins: Number(row.total_checkins) || 0,
+      })),
+      retention: {
+        total_directory: Number(retentionRow?.total_directory) || 0,
+        active_first_timers: Number(retentionRow?.active_first_timers) || 0,
+        established_members: Number(retentionRow?.established_members) || 0,
+        graduated_first_timers: Number(retentionRow?.graduated_first_timers) || 0,
+      },
+    };
+  },
 };

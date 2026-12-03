@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
-import { Calendar, Download, Lock, Users, PhoneCall, AlertTriangle, PlusCircle } from 'lucide-react';
+import {
+  Calendar,
+  Download,
+  Lock,
+  Users,
+  PhoneCall,
+  AlertTriangle,
+  PlusCircle,
+  TrendingUp,
+  GraduationCap,
+  BookOpen,
+} from 'lucide-react';
 import NewsletterCard from './newsLetterCard';
 
 export default function TeamsView({
@@ -9,6 +20,7 @@ export default function TeamsView({
   onCreateService,
   dashboard,
   dashboardError,
+  analytics,
   onExportCsv,
   onLockView,
   onCycleFollowUp,
@@ -23,6 +35,30 @@ export default function TeamsView({
   const safeServices = Array.isArray(servicesList) ? servicesList : [];
   const firstTimers = Array.isArray(dashboard?.firstTimers) ? dashboard.firstTimers : [];
   const absentees = Array.isArray(dashboard?.absentees) ? dashboard.absentees : [];
+
+  const serviceTrends = Array.isArray(analytics?.serviceTrends) ? analytics.serviceTrends : [];
+  const byLevel = Array.isArray(analytics?.byLevel) ? analytics.byLevel : [];
+  const topCourses = Array.isArray(analytics?.topCourses) ? analytics.topCourses : [];
+  const retention = analytics?.retention ?? {};
+  const totalDirectory = Number(retention.total_directory ?? 0);
+  const activeFirstTimers = Number(retention.active_first_timers ?? 0);
+  const establishedMembers = Number(retention.established_members ?? 0);
+  const graduatedFirstTimers = Number(retention.graduated_first_timers ?? 0);
+
+  const maxTrendPresent = Math.max(
+    ...serviceTrends.map((s) => Number(s?.total_present ?? 0)),
+    1
+  );
+  const maxLevelCheckins = Math.max(
+    ...byLevel.map((l) => Number(l?.total_checkins ?? 0)),
+    1
+  );
+  const maxCourseCheckins = Math.max(
+    ...topCourses.map((c) => Number(c?.total_checkins ?? 0)),
+    1
+  );
+  const establishedPct =
+    totalDirectory > 0 ? Math.round((establishedMembers / totalDirectory) * 100) : 0;
 
   const visibleAbsentees = onlyFrequentAbsentees
     ? absentees.filter((ab) => Boolean(ab?.is_frequent_absentee))
@@ -262,6 +298,167 @@ export default function TeamsView({
               </div>
             ))
           )}
+        </div>
+      </section>
+
+      {/* Fellowship Trends & Insights */}
+      <section className="space-y-3">
+        <h2 className="font-bold text-slate-800 flex items-center gap-2">
+          <TrendingUp className="w-4 h-4 text-blue-700" />
+          Fellowship Trends &amp; Insights
+        </h2>
+
+        {/* Directory & Retention Overview */}
+        <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Directory &amp; Retention
+            </h3>
+            <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">
+              {totalDirectory} in directory
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <p className="text-lg font-bold text-blue-700">{establishedMembers}</p>
+              <p className="text-[11px] text-slate-500">Established</p>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <p className="text-lg font-bold text-sky-600">{activeFirstTimers}</p>
+              <p className="text-[11px] text-slate-500">In Follow-Up</p>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <p className="text-lg font-bold text-emerald-700">{graduatedFirstTimers}</p>
+              <p className="text-[11px] text-slate-500">Graduated (3+)</p>
+            </div>
+          </div>
+
+          <div>
+            <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+              <span>Established ({establishedPct}%)</span>
+              <span>First-Timers ({totalDirectory > 0 ? 100 - establishedPct : 0}%)</span>
+            </div>
+            <div className="w-full h-2.5 bg-sky-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-blue-700 rounded-full transition-all"
+                style={{ width: `${establishedPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Service-by-Service Turnout Trend */}
+        <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+          <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+            Turnout Trend (Last {serviceTrends.length || 0} Services)
+          </h3>
+
+          {serviceTrends.length === 0 ? (
+            <p className="text-xs text-slate-500">No service attendance data recorded yet.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {serviceTrends.map((item) => {
+                const present = Number(item?.total_present ?? 0);
+                const newcomers = Number(item?.first_timers ?? 0);
+                const widthPct = Math.round((present / maxTrendPresent) * 100);
+                return (
+                  <div key={item.id} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs gap-2">
+                      <span className="font-medium text-slate-700 truncate">
+                        {item.label || 'N/A'} — {item.title || 'Service'}
+                      </span>
+                      <span className="shrink-0 text-slate-600 font-semibold">
+                        {present} present
+                        {newcomers > 0 && (
+                          <span className="ml-1.5 text-sky-600 font-medium">
+                            ({newcomers} new)
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-blue-600 rounded-full transition-all"
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Turnout by Academic Level & Top 5 Departments */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5">
+            <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5 text-blue-700" />
+              By Academic Level
+            </h3>
+            {byLevel.length === 0 ? (
+              <p className="text-xs text-slate-500">No level data available.</p>
+            ) : (
+              <div className="space-y-2">
+                {byLevel.map((lvl) => {
+                  const checkins = Number(lvl?.total_checkins ?? 0);
+                  const membersCount = Number(lvl?.member_count ?? 0);
+                  const widthPct = Math.round((checkins / maxLevelCheckins) * 100);
+                  return (
+                    <div key={lvl.level} className="space-y-1">
+                      <div className="flex justify-between text-xs gap-2">
+                        <span className="font-medium text-slate-700 truncate">{lvl.level}</span>
+                        <span className="shrink-0 text-slate-500">
+                          {checkins} check-ins ({membersCount})
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-blue-700 rounded-full transition-all"
+                          style={{ width: `${widthPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5">
+            <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-blue-700" />
+              Top 5 Departments
+            </h3>
+            {topCourses.length === 0 ? (
+              <p className="text-xs text-slate-500">No department data available.</p>
+            ) : (
+              <div className="space-y-2">
+                {topCourses.map((dept) => {
+                  const checkins = Number(dept?.total_checkins ?? 0);
+                  const membersCount = Number(dept?.member_count ?? 0);
+                  const widthPct = Math.round((checkins / maxCourseCheckins) * 100);
+                  return (
+                    <div key={dept.course} className="space-y-1">
+                      <div className="flex justify-between text-xs gap-2">
+                        <span className="font-medium text-slate-700 truncate">{dept.course}</span>
+                        <span className="shrink-0 text-slate-500">
+                          {checkins} check-ins ({membersCount})
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-sky-600 rounded-full transition-all"
+                          style={{ width: `${widthPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 

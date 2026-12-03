@@ -23,6 +23,18 @@ const EMPTY_DASHBOARD = {
   frequentAbsenteeCount: 0,
 };
 
+const EMPTY_ANALYTICS = {
+  serviceTrends: [],
+  byLevel: [],
+  topCourses: [],
+  retention: {
+    total_directory: 0,
+    active_first_timers: 0,
+    established_members: 0,
+    graduated_first_timers: 0,
+  },
+};
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('usher');
   const [service, setService] = useState(null);
@@ -31,6 +43,7 @@ export default function App() {
   const [members, setMembers] = useState([]);
   const [dashboard, setDashboard] = useState(EMPTY_DASHBOARD);
   const [dashboardError, setDashboardError] = useState('');
+  const [analytics, setAnalytics] = useState(EMPTY_ANALYTICS);
   const [searchQuery, setSearchQuery] = useState('');
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [offlineQueue, setOfflineQueue] = useState(() => {
@@ -130,6 +143,25 @@ export default function App() {
     }
   };
 
+  const fetchAnalytics = async () => {
+    try {
+      const data = await api.getTeamAnalytics();
+      setAnalytics({
+        serviceTrends: Array.isArray(data?.serviceTrends) ? data.serviceTrends : [],
+        byLevel: Array.isArray(data?.byLevel) ? data.byLevel : [],
+        topCourses: Array.isArray(data?.topCourses) ? data.topCourses : [],
+        retention: {
+          total_directory: Number(data?.retention?.total_directory) || 0,
+          active_first_timers: Number(data?.retention?.active_first_timers) || 0,
+          established_members: Number(data?.retention?.established_members) || 0,
+          graduated_first_timers: Number(data?.retention?.graduated_first_timers) || 0,
+        },
+      });
+    } catch (err) {
+      console.error('Analytics fetch error:', err);
+    }
+  };
+
   useEffect(() => {
     if (activeTab === 'teams') {
       api
@@ -144,6 +176,7 @@ export default function App() {
         .catch((err) => {
           console.error('Services fetch error:', err);
         });
+      fetchAnalytics();
     }
   }, [activeTab]);
 
@@ -185,7 +218,17 @@ export default function App() {
     localStorage.setItem('cached_members', JSON.stringify(updated));
 
     try {
-      await api.checkInMember(service.id, memberId);
+      const res = await api.checkInMember(service.id, memberId);
+      if (res?.graduated) {
+        const graduatedMembers = updated.map((m) =>
+          m.id === memberId ? { ...m, is_first_timer: false } : m
+        );
+        setMembers(graduatedMembers);
+        localStorage.setItem('cached_members', JSON.stringify(graduatedMembers));
+      }
+      if (activeTab === 'teams') {
+        fetchAnalytics();
+      }
     } catch (err) {
       console.error('Check-in error:', err);
       if (!navigator.onLine) {
@@ -208,6 +251,9 @@ export default function App() {
       setNewModalState({ open: false, initialName: '' });
       setSearchQuery('');
       await loadForService(service);
+      if (activeTab === 'teams') {
+        fetchAnalytics();
+      }
       return true;
     } catch (err) {
       alert(err.response?.data?.error || 'Could not register member. Check connection.');
@@ -220,6 +266,7 @@ export default function App() {
     await loadForService(created);
     const updatedServices = await api.getAllServices();
     setServicesList(Array.isArray(updatedServices) ? updatedServices : []);
+    await fetchAnalytics();
   };
 
   const handleSwitchTab = (tab) => {
@@ -303,6 +350,7 @@ export default function App() {
             onCreateService={handleCreateService}
             dashboard={dashboard}
             dashboardError={dashboardError}
+            analytics={analytics}
             onExportCsv={() => {
               if (selectedServiceId) {
                 window.open(api.getExportCsvUrl(selectedServiceId), '_blank');
